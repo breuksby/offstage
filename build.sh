@@ -16,6 +16,7 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp -R ui/dist "$APP/Contents/Resources/ui"
 cp icon/AppIcon.icns "$APP/Contents/Resources/"   # drawn by icon/draw.swift
+cp LICENSE NOTICE.md "$APP/Contents/Resources/"
 swiftc -O -swift-version 5 -parse-as-library -target arm64-apple-macosx15.2 Sources/*.swift -o "$APP/Contents/MacOS/Offstage"
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>

@@ -2,11 +2,11 @@
 
 A native macOS dock for Google Meet. It stays fixed to the right edge of your normal desktop, on every desktop, while you work on the left.
 
-**Status:** 0.1.0, private. Tested on macOS 27.3 with Apple silicon. It is built for macOS 15.2 and later, but older versions are untested.
+**Status:** 0.1.0. Tested on macOS 27.3 with Apple silicon. It is built for macOS 15.2 and later, but older versions are untested.
 
 ## Install
 
-Needs an Apple silicon Mac, and GitHub CLI signed in with access to this repository (`brew install gh`, `gh auth login`).
+Needs an Apple silicon Mac and [Homebrew](https://brew.sh).
 
 ```bash
 brew install offstage
@@ -45,14 +45,6 @@ Offstage has no network code, no accounts and no tracking. It records nothing: p
 
 `./release.sh --check` tests the build without Apple. It needs Xcode signed in to the Apple developer account, and no password: Xcode signs with a Developer ID key that Apple keeps, and sends the app to be notarized.
 
-## Before this repository goes public
-
-- Replace the pictures and app icons in `ui/src/assets/demo`. They belong to their owners.
-- Check the Streamline license for the Flex Solid icons, or change to a free set.
-- The Google Meet logo and name belong to Google. Decide whether to keep the logo.
-- Choose a license. Without one, all rights are reserved.
-- The cask then no longer needs its download class.
-
 ## Why it is not in the Mac App Store
 
 The store requires the App Sandbox. Offstage reads and presses Meet's buttons and moves other apps' windows through Accessibility, which Apple says does not work in the sandbox. It also uses private calls for the split beside full-screen apps, which the store does not allow.
@@ -84,3 +76,7 @@ The store requires the App Sandbox. Offstage reads and presses Meet's buttons an
 ## Sharing without the browser's window
 
 The dock answers the browser's share window by itself. If a Chromium browser was started with `--auto-select-desktop-capture-source=Offstage Feed`, that window does not show at all.
+
+## License
+
+GNU GPL 3.0, see `LICENSE`. Icons by [Streamline](https://www.streamlinehq.com). The icons, logos and demo pictures are not under the GPL, see `NOTICE.md`. Offstage is a hobby project and is not connected to Google.
