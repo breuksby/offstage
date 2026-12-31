@@ -1,9 +1,9 @@
 #!/bin/bash
 # Builds "build/Offstage.app" for this Mac. Needs Xcode, pnpm and an Apple Development certificate.
-# release.sh runs it with its own app ID, certificate and folder.
+# release.sh runs it with its own app ID and folder, then has Xcode sign it again.
 set -euo pipefail
 cd "$(dirname "$0")"
-ID="${OFFSTAGE_ID:-com.local.meetdock}" SIGN="${OFFSTAGE_SIGN:-Apple Development}"
+ID="${OFFSTAGE_ID:-com.local.meetdock}"
 FINAL="build/Offstage.app"
 APP="${OFFSTAGE_OUT:-build/next}/Offstage.app"   # replacing a running copy makes macOS drop its permissions mid-call
 install_next() { [ -d "$APP" ] || { echo "No new build. Run ./build.sh first"; exit 1; }; rm -rf "$FINAL"; mv "$APP" "$FINAL"; pkill -x offstage-helper || true; echo "Built $FINAL"; }
@@ -52,9 +52,8 @@ cat > "$APP/Contents/Library/LaunchAgents/$ID.helper.plist" <<PLIST
     <key>ProcessType</key><string>Background</string>
 </dict></plist>
 PLIST
-STAMP=--timestamp=none; [[ "$SIGN" == "Developer ID"* ]] && STAMP=--timestamp   # Apple only notarizes with a timestamp
-codesign --force --options runtime $STAMP --identifier "$ID.helper" --sign "$SIGN" "$APP/Contents/MacOS/offstage-helper"
-codesign --force --options runtime $STAMP --sign "$SIGN" "$APP"
+codesign --force --options runtime --identifier "$ID.helper" --sign "Apple Development" "$APP/Contents/MacOS/offstage-helper"
+codesign --force --options runtime --sign "Apple Development" "$APP"
 codesign --verify --deep --strict "$APP"
 [ -n "${OFFSTAGE_OUT:-}" ] && { echo "Built $APP"; exit; }
 if pgrep -f "$PWD/$FINAL/Contents/MacOS/Offstage" >/dev/null; then

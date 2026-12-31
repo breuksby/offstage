@@ -8,11 +8,18 @@ A native macOS dock for Google Meet. It stays fixed to the right edge of your no
 
 Needs an Apple silicon Mac, and GitHub CLI signed in with access to this repository (`brew install gh`, `gh auth login`).
 
-1. `brew tap breuksby/offstage https://github.com/breuksby/offstage`
-2. `brew trust --cask breuksby/offstage/offstage`, if Homebrew asks for it
-3. `brew install --cask breuksby/offstage/offstage`
+```bash
+brew install offstage
+```
 
-Update with `brew upgrade --cask offstage`. Remove it with `brew uninstall --cask --zap offstage`.
+The first time on a Mac, add and trust the tap before that:
+
+```bash
+brew tap breuksby/offstage https://github.com/breuksby/offstage
+brew trust breuksby/offstage
+```
+
+Update with `brew upgrade offstage`. Remove it with `brew uninstall --zap offstage`.
 
 This works once the first release is on GitHub.
 
@@ -36,7 +43,7 @@ Offstage has no network code, no accounts and no tracking. It records nothing: p
 2. `./release.sh` builds, signs, has Apple notarize it, and updates `Casks/offstage.rb`.
 3. Test `build/release/Offstage.app`, then run `./release.sh --publish`.
 
-`./release.sh --check` tests the build without Apple. The script's first lines list what to set up once.
+`./release.sh --check` tests the build without Apple. It needs Xcode signed in to the Apple developer account, and no password: Xcode signs with a Developer ID key that Apple keeps, and sends the app to be notarized.
 
 ## Before this repository goes public
 
