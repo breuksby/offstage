@@ -1,28 +1,34 @@
 #!/bin/bash
-# Makes a release that opens on any Mac: signed with Developer ID, notarized by Apple, zipped, and set in the Homebrew cask.
+# Makes a release that opens on any Mac: signed with Developer ID, notarized by Apple, and zipped.
 #   ./release.sh --check     builds and packs it with the development certificate, to test this script. Changes nothing else.
-#   ./release.sh             the real one. Asks Apple to notarize it, then updates Casks/offstage.rb.
-#   ./release.sh --publish   commits the cask, tags the version and uploads the zip that was just made to GitHub.
+#   ./release.sh             the real one. Has Apple notarize it and leaves the zip in build/release.
+#   ./release.sh --publish   tags the version, uploads that zip to GitHub, and updates the cask in breuksby/homebrew-tap.
 # Needs Xcode signed in to the Apple developer account (Settings, Accounts). Xcode then signs with a Developer ID key
 # that Apple keeps, and sends the app to Apple, so no certificate or password has to be set up on this Mac.
 set -euo pipefail
 cd "$(dirname "$0")"
 VERSION=$(plutil -extract version raw ui/package.json) OUT=build/release MODE="${1:-}" ID=com.ajmalkp.offstage TEAM=ZUDXDNG6AK
-APP="$OUT/Offstage.app" ZIP="$OUT/Offstage-$VERSION-arm64.zip" CASK=Casks/offstage.rb
+APP="$OUT/Offstage.app" ZIP="$OUT/Offstage-$VERSION-arm64.zip"
 stop() { echo "$1" >&2; exit 1; }
 sha() { shasum -a 256 "$ZIP" | cut -d' ' -f1; }
-clean() { [ -z "$(git status --porcelain -- . ":!$CASK")" ] || stop "Commit your changes first, so the release matches its tag."; }
+clean() { [ -z "$(git status --porcelain)" ] || stop "Commit your changes first, so the release matches its tag."; }
 
 case "$MODE" in ""|--check|--publish) ;; *) stop "Use --check, --publish or nothing." ;; esac
 if [ "$MODE" = --publish ]; then
     clean
     [ -f "$ZIP" ] || stop "Run ./release.sh first."
-    grep -q "$(sha)" "$CASK" && grep -q "version \"$VERSION\"" "$CASK" || stop "The cask does not match $ZIP. Run ./release.sh again."
     xcrun stapler validate -q "$APP" || stop "This build is not notarized."
     git rev-parse -q --verify "refs/tags/v$VERSION" >/dev/null && stop "v$VERSION is out already. Raise the version in ui/package.json."
-    git add "$CASK"; git diff --cached --quiet || git commit -m "Release $VERSION"
     git tag "v$VERSION"; git push origin HEAD "v$VERSION"
-    gh release create "v$VERSION" "$ZIP" --title "Offstage $VERSION" --notes "See CHANGELOG.md."
+    gh release create "v$VERSION" "$ZIP" --title "Offstage $VERSION" --notes "See [CHANGELOG.md](https://github.com/breuksby/offstage/blob/main/CHANGELOG.md)."
+    # The cask comes last, so brew never points to a zip that is not there yet.
+    TAP=build/tap
+    [ -d "$TAP/.git" ] || gh repo clone breuksby/homebrew-tap "$TAP"
+    git -C "$TAP" pull -q --ff-only
+    sed -i '' -e "s/^  version \".*\"/  version \"$VERSION\"/" -e "s/^  sha256 \".*\"/  sha256 \"$(sha)\"/" "$TAP/Casks/offstage.rb"
+    git -C "$TAP" -c user.email="$(git config user.email)" commit -qam "Offstage $VERSION"
+    git -C "$TAP" push -q origin HEAD
+    echo "Published. Install it with: brew install breuksby/tap/offstage"
     exit
 fi
 [ "$MODE" = --check ] || clean
@@ -72,5 +78,4 @@ done
 [ -d "$APP" ] || { tail -5 "$OUT/notary.txt"; stop "No notarized app after 2 hours. Xcode's Organizer shows why."; }
 xcrun stapler validate -q "$APP"; spctl --assess --type execute --verbose "$APP"
 pack
-sed -i '' -e "s/^  version \".*\"/  version \"$VERSION\"/" -e "s/^  sha256 \".*\"/  sha256 \"$(sha)\"/" "$CASK"
 echo "Ready: $ZIP. Test it, then run ./release.sh --publish"

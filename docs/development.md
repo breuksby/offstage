@@ -8,8 +8,8 @@
 ## Release
 
 1. Raise the version in `ui/package.json` and add it to `CHANGELOG.md`. Commit.
-2. `./release.sh` builds, signs, has Apple notarize it, and updates `Casks/offstage.rb`.
-3. Test `build/release/Offstage.app`, then run `./release.sh --publish`.
+2. `./release.sh` builds, signs and has Apple notarize it.
+3. Test `build/release/Offstage.app`, then run `./release.sh --publish`. It uploads the release and updates the cask in [homebrew-tap](https://github.com/breuksby/homebrew-tap).
 
 `./release.sh --check` tests the build without Apple. It needs Xcode signed in to the Apple developer account, and no password: Xcode signs with a Developer ID key that Apple keeps, and sends the app to be notarized.
 
