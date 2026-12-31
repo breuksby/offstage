@@ -10,8 +10,7 @@ Control Google Meet from the edge of your screen while you work in other apps. F
 
 ```bash
 brew tap breuksby/offstage https://github.com/breuksby/offstage
-brew trust breuksby/offstage
-brew install offstage
+brew install breuksby/offstage/offstage
 ```
 
 Needs an Apple silicon Mac with macOS 15.2 or later. Tested on macOS 27.3.
