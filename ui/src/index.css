@@ -1,0 +1,207 @@
+@import "tailwindcss";
+@import "@fontsource-variable/ibm-plex-sans";
+
+@custom-variant dark (&:is(.dark *));
+/* The half-width dock, and the minimal one, which has its own layout, standing up or lying down as a bar. */
+@custom-variant compact (@media (width >= 120px) and (width < 250px) and (height >= 90px));
+@custom-variant minimal (@media (width < 120px) or (height < 90px));
+/* Not :hover. The dock is never the active window, so WebKit misses the pointer coming and going, and after a click its :hover stays on. hover.ts marks the control under the pointer. */
+@custom-variant hover (&[data-hover]);
+
+:root {
+    --destructive-foreground: var(--color-red-700);
+    --info: var(--color-blue-500);
+    --info-foreground: var(--color-blue-700);
+    --success: var(--color-emerald-500);
+    --success-foreground: var(--color-emerald-700);
+    --warning: var(--color-amber-500);
+    --warning-foreground: var(--color-amber-700);
+    --accent: --alpha(var(--color-black) / 4%);
+    --accent-foreground: var(--color-neutral-800);
+    --background: var(--color-white);
+    --border: --alpha(var(--color-black) / 8%);
+    --card: var(--color-white);
+    --card-foreground: var(--color-neutral-800);
+    --destructive: var(--color-red-500);
+    --foreground: var(--color-neutral-800);
+    --input: --alpha(var(--color-black) / 10%);
+    --muted: --alpha(var(--color-black) / 4%);
+    --muted-foreground: color-mix(in srgb, var(--color-neutral-500) 90%, var(--color-black));
+    --popover: var(--color-white);
+    --popover-foreground: var(--color-neutral-800);
+    --primary: var(--color-neutral-800);
+    --primary-foreground: var(--color-neutral-50);
+    --ring: var(--color-neutral-400);
+    --secondary: --alpha(var(--color-black) / 4%);
+    --secondary-foreground: var(--color-neutral-800);
+}
+
+.dark {
+    --destructive-foreground: var(--color-red-400);
+    --info: var(--color-blue-500);
+    --info-foreground: var(--color-blue-400);
+    --success: var(--color-emerald-500);
+    --success-foreground: var(--color-emerald-400);
+    --warning: var(--color-amber-500);
+    --warning-foreground: var(--color-amber-400);
+    --accent: --alpha(var(--color-white) / 4%);
+    --accent-foreground: var(--color-neutral-100);
+    --background: color-mix(in srgb, var(--color-neutral-950) 95%, var(--color-white));
+    --border: --alpha(var(--color-white) / 6%);
+    --card: color-mix(in srgb, var(--background) 98%, var(--color-white));
+    --card-foreground: var(--color-neutral-100);
+    --destructive: color-mix(in srgb, var(--color-red-500) 90%, var(--color-white));
+    --foreground: var(--color-neutral-100);
+    --input: --alpha(var(--color-white) / 8%);
+    --muted: --alpha(var(--color-white) / 4%);
+    --muted-foreground: color-mix(in srgb, var(--color-neutral-500) 90%, var(--color-white));
+    --popover: color-mix(in srgb, var(--background) 98%, var(--color-white));
+    --popover-foreground: var(--color-neutral-100);
+    --primary: var(--color-neutral-100);
+    --primary-foreground: var(--color-neutral-800);
+    --ring: var(--color-neutral-500);
+    --secondary: --alpha(var(--color-white) / 4%);
+    --secondary-foreground: var(--color-neutral-100);
+}
+
+@theme inline {
+    --color-destructive-foreground: var(--destructive-foreground);
+    --color-info: var(--info);
+    --color-info-foreground: var(--info-foreground);
+    --color-success: var(--success);
+    --color-success-foreground: var(--success-foreground);
+    --color-warning: var(--warning);
+    --color-warning-foreground: var(--warning-foreground);
+    --color-accent: var(--accent);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-background: var(--background);
+    --color-border: var(--border);
+    --color-card: var(--card);
+    --color-card-foreground: var(--card-foreground);
+    --color-destructive: var(--destructive);
+    --color-foreground: var(--foreground);
+    --color-input: var(--input);
+    --color-muted: var(--muted);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-popover: var(--popover);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-primary: var(--primary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-ring: var(--ring);
+    --color-secondary: var(--secondary);
+    --color-secondary-foreground: var(--secondary-foreground);
+}
+
+@theme inline {
+    --font-sans: "IBM Plex Sans Variable", system-ui, sans-serif;
+    --font-heading: var(--font-sans);
+    --font-mono: var(--font-sans);
+}
+
+/* Offstage: pure black panels on top of the coss dark theme. */
+.dark {
+    --background: #000;
+    --card: #000;
+    --popover: #131313;   /* the menu lies over black, so it needs its own grey to stand out */
+    --accent: --alpha(var(--color-white) / 10%);   /* 4% cannot be seen on pure black */
+}
+
+/* The picture on a card runs into the black below it. Eased, so there is no visible edge. */
+.thumb-fade { background: linear-gradient(to bottom, #0000, #0000000f 14%, #0003 29%, #00000063 43%, #0000009c 57%, #000c 71%, #000000f0 86%, #000); }
+
+/* The setup cards: a dark teal light that gets brighter toward the bottom right. It stays low, so the text above it is readable. */
+/* Only the title is white. The other texts take a light tint of the card: reason, instruction, and the strong words in it.
+   The instruction is small and sits on the brighter part, so its tint is lighter: 4.5:1 or more. */
+.setup-card {
+    --reason: #a9ced4; --how: #afd0d6; --strong: #dff1f4;
+    background:
+        radial-gradient(ellipse 90% 34% at 100% 104%, #7fb3bacc, #5f9aa580 38%, #3f7b8833 70%, #3f7b8800),
+        radial-gradient(ellipse 90% 60% at 100% 8%, #02090d, #02090dcc 45%, #02090d00),
+        linear-gradient(to bottom, #040d13, #05151d 20%, #0a232c 45%, #12343f 68%, #1d4754 86%, #28596a);
+    background-origin: border-box;   /* or the bright end shows again under the top border */
+}
+/* The same light in a burnt orange, for the second card. */
+.setup-card-warm {
+    --reason: #e3b9a2; --how: #edccba; --strong: #ffece0;
+    background:
+        radial-gradient(ellipse 90% 34% at 100% 104%, #e7a178d4, #d97c4e8a 38%, #bb582d36 70%, #bb582d00),
+        radial-gradient(ellipse 90% 60% at 100% 8%, #0d0402, #0d0402cc 45%, #0d040200),
+        linear-gradient(to bottom, #140703, #220c04 20%, #381407 45%, #56200d 68%, #742f13 86%, #903f1b);
+    background-origin: border-box;
+}
+/* Offstage fades into the card where the picture ends. Eased, so no edge shows. */
+.demo { mask: linear-gradient(to bottom, #0000, #00000026 10px, #00000080 24px, #000000d9 38px, #000 52px); }
+/* The real blur gets hard edges when it is scaled down, so here the list just fades. */
+.demo .melt { display: none; }
+.demo [data-slot=scroll-area-viewport] { mask: linear-gradient(to bottom, #0000, #000 22px calc(100% - 26px), #0000); }
+.demo-pointer { opacity: 0; filter: drop-shadow(0 1px 2px #0008); transform-origin: 2px 2px; transition: translate 0.6s cubic-bezier(0.4, 0, 0.2, 1), scale 0.1s ease-out, opacity 0.2s; }
+
+/* The blur around the menu: four blurs, each stronger and reaching less far, then a dark tint.
+   Each layer fades by itself. Fading their parent would switch the blur off until it is done. */
+.halo { --far: 1.4; position: absolute; inset: 0; pointer-events: none; }
+@media (width < 250px) { .halo { --far: 1; } }
+.halo > i {
+    --fade: #0000, #0000001a calc(var(--reach) * 0.25), #00000080 calc(var(--reach) * 0.55), #000000e6 calc(var(--reach) * 0.85), #000 var(--reach);
+    --fade-end: #000 calc(100% - var(--reach)), #000000e6 calc(100% - var(--reach) * 0.85), #00000080 calc(100% - var(--reach) * 0.55), #0000001a calc(100% - var(--reach) * 0.25), #0000;
+    position: absolute;
+    inset: calc(var(--reach) * -1);
+    -webkit-backdrop-filter: blur(var(--blur));
+    backdrop-filter: blur(var(--blur));
+    mask: linear-gradient(to right, var(--fade), var(--fade-end)), linear-gradient(to bottom, var(--fade), var(--fade-end));
+    mask-composite: intersect;
+}
+.halo > :nth-child(1) { --reach: calc(72px * var(--far)); --blur: 1px; }
+.halo > :nth-child(2) { --reach: calc(54px * var(--far)); --blur: 2px; }
+.halo > :nth-child(3) { --reach: calc(38px * var(--far)); --blur: 4px; }
+.halo > :nth-child(4) { --reach: calc(24px * var(--far)); --blur: 8px; }
+.halo > :nth-child(5) { --reach: calc(110px * var(--far)); --blur: 0px; background: #000000f0; }
+.halo:is([data-starting-style], [data-ending-style]) > i { opacity: 0; }
+
+/* The same blur at the top and bottom of the list, only while there is more to scroll to on that side. */
+.melt { position: absolute; inset-inline: 0; height: 72px; overflow: hidden; pointer-events: none; }
+.melt-top { top: 6px; height: 48px; --to: to top; --size: 0.67; }
+.melt-bottom { bottom: 0; --to: to bottom; --size: 1; }
+.melt > i {
+    --from: calc(100% - var(--reach) * var(--size));
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity 0.2s ease-out;
+    -webkit-backdrop-filter: blur(var(--blur));
+    backdrop-filter: blur(var(--blur));
+    mask: linear-gradient(var(--to), #0000 var(--from), #0000001a calc(var(--from) + var(--reach) * var(--size) * 0.25), #00000080 calc(var(--from) + var(--reach) * var(--size) * 0.55), #000000e6 calc(var(--from) + var(--reach) * var(--size) * 0.85), #000);
+}
+.melt > :nth-child(1) { --reach: 64px; --blur: 1px; }
+.melt > :nth-child(2) { --reach: 50px; --blur: 2px; }
+.melt > :nth-child(3) { --reach: 36px; --blur: 4px; }
+.melt > :nth-child(4) { --reach: 24px; --blur: 8px; }
+/* The dark layer stays light over the rows and only turns black in the last few pixels, so there is no hard edge. */
+.melt > :nth-child(5) { --blur: 0px; background: #000; mask: linear-gradient(var(--to), #0000 25%, #00000026 55%, #00000066 80%, #000000b3 92%, #000); }
+.peer[data-overflow-y-start] ~ .melt-top > i, .peer[data-overflow-y-end] ~ .melt-bottom > i { opacity: 1; }
+
+/* The menu grows out of its button, and leaves a bit faster than it came. The blur around it keeps the same time.
+   It starts slowly: a fast start looks instant on an area this dark. */
+.menu-ease, .halo > i { transition: opacity 0.34s cubic-bezier(0.4, 0, 0.2, 1), scale 0.34s cubic-bezier(0.4, 0, 0.2, 1), translate 0.34s cubic-bezier(0.4, 0, 0.2, 1); }
+.menu-ease:is([data-starting-style], [data-ending-style]) { opacity: 0; scale: 0.94; translate: 0 -6px; }
+.menu-ease[data-ending-style], .halo[data-ending-style] > i { transition-duration: 0.26s; transition-timing-function: ease-in-out; }
+
+/* Same as the merchant portal: 4px, 0.4s. */
+.shake { animation: shake 0.4s ease-in-out; }
+.shake-alt { animation: shake-alt 0.4s ease-in-out; }
+@keyframes shake { 0%, 100% { transform: translateX(0); } 15%, 55% { transform: translateX(-4px); } 35%, 75% { transform: translateX(4px); } }
+@keyframes shake-alt { 0%, 100% { transform: translateX(0); } 15%, 55% { transform: translateX(-4px); } 35%, 75% { transform: translateX(4px); } }
+/* A light band crosses the text once, starting with the shake. */
+.text-shimmer {
+    color: transparent;
+    background: linear-gradient(100deg, var(--muted-foreground) 38%, #fff 46%, #fff 54%, var(--muted-foreground) 62%) 100% 0 / 300% 100%;
+    background-clip: text;
+    animation: text-shimmer 1.8s ease-in-out;
+}
+@keyframes text-shimmer { from { background-position: 100% 0; } to { background-position: 0% 0; } }
+@media (prefers-reduced-motion: reduce) { .shake, .shake-alt { animation: none; } .menu-ease, .halo > i { transition: none; } .text-shimmer { animation: none; color: #fff; background: none; } }
+
+@layer base {
+    * { @apply border-border; }
+    html, body, #root { height: 100%; }
+    body { @apply bg-background font-sans text-foreground antialiased select-none overflow-hidden; }
+}
