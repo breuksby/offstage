@@ -64,12 +64,12 @@ cat > "$OUT/upload.plist" <<PLIST
 </dict></plist>
 PLIST
 xcodebuild -exportArchive -archivePath "$ARC" -exportOptionsPlist "$OUT/upload.plist" -exportPath "$OUT/upload" -allowProvisioningUpdates > "$OUT/upload.txt" 2>&1 || { tail -15 "$OUT/upload.txt"; stop "Xcode could not send it to Apple."; }
-echo "Sent to Apple. This usually takes a few minutes."
-for _ in $(seq 60); do
+echo "Sent to Apple. This usually takes a few minutes, the first time longer."
+for _ in $(seq 360); do
     xcodebuild -exportNotarizedApp -archivePath "$ARC" -exportPath "$OUT" > "$OUT/notary.txt" 2>&1 && break
     sleep 20
 done
-[ -d "$APP" ] || { tail -5 "$OUT/notary.txt"; stop "No notarized app after 20 minutes. Xcode's Organizer shows why."; }
+[ -d "$APP" ] || { tail -5 "$OUT/notary.txt"; stop "No notarized app after 2 hours. Xcode's Organizer shows why."; }
 xcrun stapler validate -q "$APP"; spctl --assess --type execute --verbose "$APP"
 pack
 sed -i '' -e "s/^  version \".*\"/  version \"$VERSION\"/" -e "s/^  sha256 \".*\"/  sha256 \"$(sha)\"/" "$CASK"
