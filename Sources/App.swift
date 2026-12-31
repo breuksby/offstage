@@ -196,6 +196,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         }
     }
     private let model = Model()
+    private let updates = Updates()
     private let grips: [EdgeHandle.Side: GripPanel] = [.left: GripPanel(.left), .top: GripPanel(.top)]
     private var edges: [EdgeHandle.Side: EdgeHandle] = [:]
     private let tile = SplitTile()
@@ -685,7 +686,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
                 try? await Task.sleep(for: .milliseconds(500))
                 guard let self, !Task.isCancelled else { return }
                 if !self.window.isMiniaturized, CACurrentMediaTime() > quitAt - Self.quitDelay + 2 { log.notice("brought back, staying open"); return }
-                if self.model.state.phase == "lobby" { quitAt = CACurrentMediaTime() + Self.quitDelay }
+                if self.model.state.phase == "lobby" || self.updates.busy { quitAt = CACurrentMediaTime() + Self.quitDelay }
             }
             log.notice("quitting after the meeting")
             NSApp.terminate(nil)
@@ -723,6 +724,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
             log.notice("helper running \(helperRuns())")
         }
     }
+    /// After an update macOS still runs the old version's helper. This starts the new one.
+    private static func renewHelper() {
+        let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "", last = UserDefaults.standard.string(forKey: "build")
+        UserDefaults.standard.set(build, forKey: "build")
+        guard let last, last != build, helper.status == .enabled else { return }
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: "/bin/launchctl"); p.arguments = ["kickstart", "-k", "gui/\(getuid())/\(Bundle.main.bundleIdentifier!).helper"]
+        do { try p.run(); log.notice("new version, helper restarted") } catch { log.error("helper not restarted: \(error.localizedDescription, privacy: .public)") }
+    }
     private static func helperRuns() -> Bool {
         let p = Process()
         p.executableURL = URL(fileURLWithPath: "/usr/bin/pgrep"); p.arguments = ["-x", "offstage-helper"]
@@ -753,7 +763,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         }
         model.onJoin = { [weak self] in self?.joined() }
         model.onNeedAccess = { [weak self] id in self?.grant("Privacy_Accessibility", apps: [id]) }
-        model.onLeave = { [weak self] in self?.meetingOver() }
+        model.onLeave = { [weak self] in self?.meetingOver(); self?.updates.callEnded(); self?.updates.check() }
+        updates.allowed = { [weak self] in !["call", "lobby"].contains(self?.model.state.phase ?? "") }
         Timer.scheduledTimer(withTimeInterval: 0.7, repeats: true) { [weak self] _ in MainActor.assumeIsolated { self?.fitSpace(); self?.makeRoom(); self?.updateGrip() } }
         NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.activeSpaceDidChangeNotification, object: nil, queue: .main) { [weak self] _ in MainActor.assumeIsolated { self?.fitSpace() } }
         NotificationCenter.default.addObserver(forName: NSWindow.didResizeNotification, object: tile, queue: .main) { [weak self] _ in MainActor.assumeIsolated { if self?.tile.takenOut == true { self?.fitSpace() } else if self?.tiled == true { self?.pin() } } }
@@ -773,6 +784,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         Self.repairHelper()
         if opened { quitUnlessMeeting() }
         else if !BrowserClient.blocked().isEmpty || !CGPreflightScreenCaptureAccess() { window.makeKeyAndOrderFront(nil); NSApp.activate() }
+        if !opened { Task { try? await Task.sleep(for: .seconds(5)); updates.check() } }   // by then a running call has been found
+        Self.renewHelper()
         ready = true
         if showWhenReady { window.show(); placeGrip() }
     }
@@ -915,6 +928,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         let main = NSMenu(), app = NSMenu(), win = NSMenu(title: "Window")
         let login = app.addItem(withTitle: "Open at Login", action: #selector(toggleLogin(_:)), keyEquivalent: ""); login.target = self
         login.state = SMAppService.mainApp.status == .enabled ? .on : .off
+        if let item = updates.menuItem() { app.addItem(item) }
         app.addItem(.separator())
         app.addItem(withTitle: "Hide Offstage", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
         app.addItem(withTitle: "Quit Offstage", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")

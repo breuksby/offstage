@@ -22,6 +22,12 @@
 - `ui/` is the dock interface, built with coss UI components. Its icons are from Flex Solid.
 - The version comes from `ui/package.json`. It shows in the 3 dot menu and in the app's info.
 
+## Updates
+
+Released versions update themselves with Sparkle (`Sources/Updates.swift`). They look after a call, or when you open Offstage yourself, at most once a day. Nothing is looked up or restarted during a call. Local builds have no updater. The list of versions is `appcast.xml` in the latest GitHub release, so every release needs one: always use `./release.sh --publish`. Do not mark a release as a pre-release, or GitHub leaves it out.
+
+The private signing key is in the Keychain of the Mac that releases. If it is lost, installed copies cannot update.
+
 ## Known limits
 
 - The browser needs one share picker each time a share starts. Switching after that does not.

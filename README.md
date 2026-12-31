@@ -18,7 +18,7 @@ Open Offstage and turn on its two permissions: Accessibility, to press Meet's bu
 
 ## Privacy
 
-Nothing recorded. Nothing tracked. Offstage has no network code and no accounts.
+Nothing recorded. Nothing tracked. No accounts. Offstage goes online only to look for a new version on GitHub, at most once a day.
 
 ## More
 

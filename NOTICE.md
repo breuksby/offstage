@@ -10,6 +10,6 @@ These parts are not under that license. They belong to others and may not be tak
 
 As an additional permission under section 7 of the GPL, you may share Offstage together with these parts.
 
-Also included: [coss UI](https://coss.com/ui) and [Base UI](https://base-ui.com) components, and the IBM Plex Sans font (SIL Open Font License 1.1).
+Also included: [coss UI](https://coss.com/ui) and [Base UI](https://base-ui.com) components, the IBM Plex Sans font (SIL Open Font License 1.1), and [Sparkle](https://sparkle-project.org) for updates (its license is in the app as `Sparkle-LICENSE`).
 
 Offstage is not made, endorsed or supported by Google or any other company named here.

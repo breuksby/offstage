@@ -11,13 +11,29 @@ if [ "${1:-}" = "--install" ]; then
     if pgrep -f "$PWD/$FINAL/Contents/MacOS/Offstage" >/dev/null; then echo "Quit Offstage first"; exit 1; fi
     install_next; exit
 fi
+# Sparkle installs updates. It is downloaded once, and only this exact file is accepted.
+SPARKLE=build/sparkle-2.11.2
+if [ ! -d "$SPARKLE" ]; then
+    mkdir -p build; curl -fsSL -o build/sparkle.tar.xz https://github.com/sparkle-project/Sparkle/releases/download/2.11.2/Sparkle-2.11.2.tar.xz
+    echo "5bf1bedbee125ed4de7fa2499969976ba5bd8e2a5bd0c2e3a6ad8757178ac528  build/sparkle.tar.xz" | shasum -a 256 -c - >/dev/null
+    mkdir "$SPARKLE.new"; tar -xf build/sparkle.tar.xz -C "$SPARKLE.new"; mv "$SPARKLE.new" "$SPARKLE"; rm build/sparkle.tar.xz
+fi
+# Only a release looks for updates. The key is the public half, the private one is in the Keychain of the Mac that releases.
+FEED=""
+[ -n "${OFFSTAGE_FEED:-}" ] && FEED="<key>SUFeedURL</key><string>$OFFSTAGE_FEED</string>
+    <key>SUPublicEDKey</key><string>k+i40KnQyJNc/bAnxDJQpDY4hry3Du+As49ppQZE16s=</string>
+    <key>SUEnableAutomaticChecks</key><false/>
+    <key>SUAllowsAutomaticUpdates</key><false/>"
 (cd ui && pnpm install --frozen-lockfile --silent && pnpm build)
 rm -rf "$APP"
-mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" "$APP/Contents/Frameworks"
+ditto "$SPARKLE/Sparkle.framework" "$APP/Contents/Frameworks/Sparkle.framework"
+rm -rf "$APP/Contents/Frameworks/Sparkle.framework/"{XPCServices,Versions/B/XPCServices}   # only for sandboxed apps
+cp "$SPARKLE/LICENSE" "$APP/Contents/Resources/Sparkle-LICENSE"
 cp -R ui/dist "$APP/Contents/Resources/ui"
 cp icon/AppIcon.icns "$APP/Contents/Resources/"   # drawn by icon/draw.swift
 cp LICENSE NOTICE.md "$APP/Contents/Resources/"
-swiftc -O -swift-version 5 -parse-as-library -target arm64-apple-macosx15.2 Sources/*.swift -o "$APP/Contents/MacOS/Offstage"
+swiftc -O -swift-version 5 -parse-as-library -target arm64-apple-macosx15.2 Sources/*.swift -F "$SPARKLE" -framework Sparkle -Xlinker -rpath -Xlinker @executable_path/../Frameworks -o "$APP/Contents/MacOS/Offstage"
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -36,6 +52,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
     <key>NSHumanReadableCopyright</key><string>© $(date +%Y) Ajmal K P</string>
     <key>LSMinimumSystemVersion</key><string>15.2</string>
     <key>NSHighResolutionCapable</key><true/>
+    $FEED
 </dict></plist>
 PLIST
 # The helper, which macOS starts at login and keeps running. SMAppService turns it on.
@@ -53,6 +70,8 @@ cat > "$APP/Contents/Library/LaunchAgents/$ID.helper.plist" <<PLIST
     <key>ProcessType</key><string>Background</string>
 </dict></plist>
 PLIST
+S="$APP/Contents/Frameworks/Sparkle.framework"
+for part in "$S/Versions/B/Autoupdate" "$S/Versions/B/Updater.app" "$S"; do codesign --force --options runtime --sign "Apple Development" "$part"; done
 codesign --force --options runtime --identifier "$ID.helper" --sign "Apple Development" "$APP/Contents/MacOS/offstage-helper"
 codesign --force --options runtime --sign "Apple Development" "$APP"
 codesign --verify --deep --strict "$APP"
