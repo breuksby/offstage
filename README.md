@@ -2,7 +2,7 @@
 
 Control Google Meet from the edge of your screen while you work in other apps. For Mac.
 
-![Offstage beside a presentation: one click changes the window the call sees, then mute and camera are switched, then Offstage shrinks to a small strip](docs/demo.webp)
+![Offstage beside a shared window: one click changes what the call sees, the list turns into thumbnails, the mic is muted, then Offstage is dragged down to a small strip and back](docs/demo.webp)
 
 - Mute, camera, share and leave, always in reach
 - Switch what you share with one click
